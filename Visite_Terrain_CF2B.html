@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Visite terrain — CF2B</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;background:#f5f5f5;color:#222;font-size:15px;padding-bottom:90px}
+  .header{background:#1A3A5C;color:#fff;padding:12px 16px;position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:14px}
+  .header-logo{flex-shrink:0}
+  .header-logo svg{height:48px;width:auto;display:block}
+  .header-text{flex:1;min-width:0}
+  .header h1{font-size:16px;font-weight:700}
+  .header small{color:#E8613A;font-size:12px}
+  .section{background:#fff;margin:8px;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .section-title{background:#1A3A5C;color:#fff;padding:10px 14px;font-size:14px;font-weight:700}
+  .field{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid #eee}
+  .field:last-child{border-bottom:none}
+  .field label{flex:1;font-size:14px;color:#333;font-weight:500}
+  .field input[type=text],.field input[type=date],.field input[type=time],.field input[type=number]{border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;width:55%;background:#fafafa}
+  .field input:focus{outline:none;border-color:#1A3A5C;background:#fff}
+  .vl-header{background:#000;color:#fff;padding:12px 14px;font-size:16px;font-weight:700;margin-top:10px;border-radius:10px 10px 0 0;margin-left:8px;margin-right:8px}
+  .vl-info{background:#fff;margin:0 8px;border-bottom:1px solid #ddd}
+  .vl-info .field{padding:8px 14px}
+  .vl-info .field label{font-weight:600;color:#555;font-size:13px}
+  .val{font-size:14px;color:#000;font-weight:600}
+  .check-section{background:#fff;margin:0 8px;overflow:hidden}
+  .check-row{display:flex;align-items:center;padding:11px 14px;border-bottom:1px solid #f0f0f0;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+  .check-row:nth-child(even){background:#f8f8f8}
+  .check-row:active{background:#e0e0e0}
+  .check-icon{width:30px;height:30px;border:2.5px solid #aaa;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;color:transparent;transition:all .15s;background:#fff}
+  .check-row.ok .check-icon{background:#2E7D32;border-color:#2E7D32;color:#fff}
+  .check-row.nok .check-icon{background:#C62828;border-color:#C62828;color:#fff}
+  .check-label{flex:1;margin-left:12px;font-size:14px}
+  .check-prefill{font-size:11px;color:#888;display:block;margin-top:1px}
+  .check-obs{border:1px solid #ddd;border-radius:6px;padding:6px 8px;font-size:13px;width:100px;flex-shrink:0;margin-left:8px}
+  .check-obs:focus{outline:none;border-color:#1A3A5C}
+  .bottom-block{margin:0 8px 0;background:#fff;overflow:hidden}
+  .remarks-label{font-size:13px;font-weight:700;color:#333;padding:10px 14px 4px}
+  .remarks textarea{width:calc(100% - 28px);margin:0 14px 10px;border:1px solid #ccc;border-radius:8px;padding:10px;font-size:14px;min-height:60px;resize:vertical;font-family:inherit}
+  .remarks textarea:focus{outline:none;border-color:#1A3A5C}
+  .vl-sig{margin:0 8px 12px;background:#fff;border-radius:0 0 10px 10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .vl-sig-header{background:#2E7D32;color:#fff;padding:8px 14px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  .sig-section{margin:8px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .sig-header{background:#1A3A5C;color:#fff;padding:10px 14px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  .sig-clear{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);color:#fff;padding:5px 12px;border-radius:6px;font-size:12px;cursor:pointer}
+  .sig-clear:active{background:rgba(255,255,255,.4)}
+  .sig-wrap{padding:10px 14px}
+  canvas.sig{width:100%;height:120px;border:2px dashed #ccc;border-radius:10px;background:#fefefe;touch-action:none;display:block}
+  canvas.sig.has-sig{border-color:#2E7D32;border-style:solid}
+  .sig-note{font-size:11px;color:#999;padding:4px 14px 8px;text-align:center}
+  .sig-type-btns{display:flex;gap:6px;padding:8px 14px}
+  .sig-type-btn{flex:1;padding:10px 4px;border:2px solid #ccc;border-radius:8px;font-size:13px;font-weight:600;text-align:center;cursor:pointer;background:#fff;color:#333;transition:all .15s}
+  .sig-type-btn.active-chauffeur{border-color:#2E7D32;background:#E8F5E9;color:#2E7D32}
+  .sig-type-btn.active-gerant{border-color:#1A3A5C;background:#E3F2FD;color:#1A3A5C}
+  .sig-type-btn.active-autre{border-color:#E8613A;background:#FFF3E0;color:#E65100}
+  .sig-type-btn:active{opacity:.7}
+  .sig-name-row{padding:4px 14px 8px;display:none}
+  .sig-name-row.visible{display:block}
+  .sig-name-row input{width:100%;border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px}
+  .sig-name-row input:focus{outline:none;border-color:#1A3A5C}
+  .legend{display:flex;gap:14px;padding:8px 16px;font-size:12px;color:#666;align-items:center}
+  .legend-dot{width:16px;height:16px;border-radius:4px;display:inline-block;vertical-align:middle;margin-right:3px}
+  .actions-bar{margin:12px 8px;display:flex;gap:8px}
+  .btn{flex:1;padding:14px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;text-align:center}
+  .btn-primary{background:#1A3A5C;color:#fff}
+  .btn-primary:active{background:#0d1a30}
+  .btn-share{background:#2E7D32;color:#fff}
+  .btn-share:active{background:#1B5E20}
+  .counter{position:fixed;bottom:16px;left:16px;background:#fff;border:1px solid #ddd;padding:8px 14px;border-radius:50px;font-size:13px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.1);z-index:200}
+  @media print{
+    body{background:#fff;padding:0;font-size:11px}
+    .header{position:relative;padding:6px 10px}
+    .actions-bar,.counter,.legend,.sig-clear{display:none!important}
+    .section,.check-section,.sig-section,.bottom-block,.vl-sig{box-shadow:none;border:1px solid #ccc}
+    .vl-header{page-break-before:always;margin-top:0}
+    .vl-header:first-of-type{page-break-before:auto}
+    canvas.sig{border:1px solid #999}
+    .remarks textarea{border:1px solid #999}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">
+    <svg viewBox="0 0 84 92" xmlns="http://www.w3.org/2000/svg">
+      <path d="M40 0 L80 0 Q84 0 84 4 L84 55 Q84 72 62 82 L42 92 L22 82 Q0 72 0 55 L0 4 Q0 0 4 0 Z" fill="#1A3A5C"/>
+      <path d="M42 85 L38 55 L46 30 L42 8" fill="none" stroke="#FFF" stroke-width="5" stroke-linecap="round" opacity="0.3"/>
+      <path d="M42 85 L38 55 L46 30 L42 8" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 6"/>
+      <text x="42" y="52" text-anchor="middle" font-family="Arial,sans-serif" font-size="32" fill="#FFF" font-weight="500" letter-spacing="2">EP</text>
+      <rect x="14" y="60" width="56" height="3" rx="1.5" fill="#E8613A"/>
+    </svg>
+  </div>
+  <div class="header-text">
+    <h1>VISITE TERRAIN — CF2B SARL</h1>
+    <small>EP Gestion — Thany SOUDJAY — Licence 2026/06/0000009</small>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">INFORMATIONS VISITE</div>
+  <div class="field"><label>Date</label><input type="date" id="visit-date"></div>
+  <div class="field"><label>Heure</label><input type="time" id="visit-time"></div>
+  <div class="field"><label>Lieu</label><input type="text" id="visit-lieu" placeholder="Adresse / lieu"></div>
+</div>
+
+<div class="legend">
+  <span>1 tap = </span><span class="legend-dot" style="background:#2E7D32"></span><span> OK</span>
+  <span style="margin-left:8px">2 taps = </span><span class="legend-dot" style="background:#C62828"></span><span> Probl.</span>
+  <span style="margin-left:8px">3 taps = reset</span>
+</div>
+
+<div id="vehicles"></div>
+
+<div class="sig-section">
+  <div class="sig-header">
+    <span>VALIDATION GTE — Thany SOUDJAY</span>
+    <button class="sig-clear" onclick="clearSig('gte')">Effacer</button>
+  </div>
+  <div class="sig-wrap"><canvas class="sig" id="sig-gte"></canvas></div>
+  <div class="sig-note">Signature du gestionnaire de transport</div>
+</div>
+
+<div class="actions-bar">
+  <button class="btn btn-primary" onclick="window.print()">Exporter PDF</button>
+  <button class="btn btn-share" onclick="sharePDF()">Partager</button>
+</div>
+
+<div class="counter" id="counter">0 / 0</div>
+
+<script>
+const VL=[
+  {n:"VL1",im:"CP-368-SN",ct:"25/02/2027",marque:"IVECO DAILY",police:"20612545P0009",effet:"30/08/2023"},
+  {n:"VL2",im:"GF-183-CB",ct:"21/08/2027",marque:"IVECO DAILY",police:"20612545P0005",effet:"05/12/2022"},
+  {n:"VL3",im:"AB-301-VZ",ct:"29/05/2027",marque:"IVECO DAILY",police:"20612545P0012",effet:"17/03/2025"},
+  {n:"VL4",im:"BD-711-PX",ct:"29/01/2027",marque:"IVECO DAILY",police:"20612545P0015",effet:"27/05/2025"},
+  {n:"VL5",im:"HA-040-QM",ct:"05/12/2028",marque:"IVECO DAILY",police:"",effet:""},
+  {n:"VL6",im:"HJ-568-TS",ct:"20/03/2030",marque:"",police:"",effet:""},
+];
+const checks=[
+  {l:"Copie conforme licence",pf:v=>"N\u00b0 2026/06/0000009"},
+  {l:"Carte grise",pf:v=>v.im+(v.marque?" \u2014 "+v.marque:"")},
+  {l:"CT en cours de validit\u00e9",pf:v=>"Valide jusqu'au "+v.ct},
+  {l:"Assurance RC auto",pf:v=>v.police?"Groupama OI \u2014 "+v.police:""},
+  {l:"Extincteur",pf:()=>""},{l:"Triangle",pf:()=>""},{l:"Gilet",pf:()=>""},
+  {l:"Pneus AV gauche",pf:()=>""},{l:"Pneus AV droit",pf:()=>""},
+  {l:"Pneus AR gauche",pf:()=>""},{l:"Pneus AR droit",pf:()=>""},
+  {l:"\u00c9clairage AV",pf:()=>""},{l:"\u00c9clairage AR",pf:()=>""},
+  {l:"Freinage",pf:()=>""},{l:"R\u00e9troviseurs",pf:()=>""},
+  {l:"Pare-brise / essuie-glaces",pf:()=>""},
+  {l:"Plaques lisibles (AV+AR)",pf:()=>""},
+  {l:"Carrosserie",pf:()=>""},{l:"Carnet lettres de voiture",pf:()=>""},
+];
+
+let totalChecks=0;
+const ctn=document.getElementById('vehicles');
+
+VL.forEach((v,vi)=>{
+  const sigId='vl-sig-'+vi;
+  let h='<div class="vl-header">'+v.n+' \u2014 '+v.im+(v.marque?' \u2014 '+v.marque:'')+'</div>';
+  h+='<div class="vl-info">';
+  h+='<div class="field"><label>CT valide</label><span class="val">'+v.ct+'</span></div>';
+  h+='<div class="field"><label>Assureur</label>'+(v.police?'<span class="val">Groupama OI</span>':'<input type="text" placeholder="Assureur">')+'</div>';
+  h+='<div class="field"><label>N\u00b0 police</label>'+(v.police?'<span class="val">'+v.police+'</span>':'<input type="text" placeholder="N\u00b0 police">')+'</div>';
+  h+='<div class="field"><label>Effet gar.</label>'+(v.effet?'<span class="val">'+v.effet+'</span>':'<input type="text" placeholder="Date">')+'</div>';
+  h+='<div class="field"><label>Km</label><input type="number" placeholder="Kilom\u00e9trage" inputmode="numeric"></div>';
+  h+='<div class="field"><label>Conducteur</label><input type="text" placeholder="Nom du conducteur"></div>';
+  h+='</div><div class="check-section">';
+  checks.forEach(function(c){var pf=c.pf(v);totalChecks++;
+    h+='<div class="check-row" onclick="tog(this)"><div class="check-icon">\u2713</div>';
+    h+='<div class="check-label">'+c.l+(pf?'<span class="check-prefill">'+pf+'</span>':'')+'</div>';
+    h+='<input class="check-obs" type="text" placeholder="Obs." onclick="event.stopPropagation()"></div>';
+  });
+  h+='</div>';
+  h+='<div class="bottom-block"><div class="remarks-label">Remarques / Actions :</div>';
+  h+='<textarea placeholder="Noter ici..."></textarea></div>';
+  // Signature block per vehicle
+  h+='<div class="vl-sig">';
+  h+='<div class="vl-sig-header"><span>SIGNATURE \u2014 '+v.n+' ('+v.im+')</span><button class="sig-clear" onclick="clearSig(\''+sigId+'\')">Effacer</button></div>';
+  h+='<div class="sig-type-btns" id="btns-'+vi+'">';
+  h+='<div class="sig-type-btn" onclick="pickSigType('+vi+',\'chauffeur\')">Chauffeur</div>';
+  h+='<div class="sig-type-btn" onclick="pickSigType('+vi+',\'gerant\')">G\u00e9rant</div>';
+  h+='<div class="sig-type-btn" onclick="pickSigType('+vi+',\'autre\')">Autre</div>';
+  h+='</div>';
+  h+='<div class="sig-name-row" id="name-row-'+vi+'"><input type="text" id="name-'+vi+'" placeholder="Nom du signataire"></div>';
+  h+='<div class="sig-wrap"><canvas class="sig" id="sig-'+sigId+'"></canvas></div>';
+  h+='<div class="sig-note">Signer avec le doigt</div>';
+  h+='</div>';
+  ctn.innerHTML+=h;
+});
+
+function pickSigType(vi,type){
+  var btns=document.getElementById('btns-'+vi).children;
+  for(var i=0;i<btns.length;i++){btns[i].className='sig-type-btn'}
+  var idx=type==='chauffeur'?0:type==='gerant'?1:2;
+  btns[idx].classList.add('active-'+type);
+  var nameRow=document.getElementById('name-row-'+vi);
+  var nameInput=document.getElementById('name-'+vi);
+  nameRow.classList.add('visible');
+  if(type==='gerant'){
+    nameInput.value='Abdou TOIHIR';
+    nameInput.readOnly=true;
+  } else {
+    nameInput.value='';
+    nameInput.readOnly=false;
+    nameInput.placeholder=type==='chauffeur'?'Nom du chauffeur':'Nom du signataire';
+  }
+}
+
+function tog(el){
+  if(el.classList.contains('ok')){el.classList.remove('ok');el.classList.add('nok')}
+  else if(el.classList.contains('nok')){el.classList.remove('nok')}
+  else{el.classList.add('ok')}
+  upd();
+}
+function upd(){
+  document.getElementById('counter').textContent=
+    document.querySelectorAll('.check-row.ok,.check-row.nok').length+' / '+totalChecks;
+}
+upd();
+
+document.getElementById('visit-date').valueAsDate=new Date();
+var now=new Date();
+document.getElementById('visit-time').value=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+
+var pads={};
+function initSig(id){
+  var canvas=document.getElementById('sig-'+id);
+  if(!canvas)return;
+  var ctx=canvas.getContext('2d');
+  var drawing=false;
+  function resize(){
+    var rect=canvas.getBoundingClientRect();
+    var dpr=window.devicePixelRatio||1;
+    canvas.width=rect.width*dpr;canvas.height=rect.height*dpr;
+    ctx.scale(dpr,dpr);ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#000';
+  }
+  resize();
+  function pos(e){var r=canvas.getBoundingClientRect();var t=e.touches?e.touches[0]:e;return{x:t.clientX-r.left,y:t.clientY-r.top}}
+  function start(e){e.preventDefault();drawing=true;var p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y)}
+  function move(e){if(!drawing)return;e.preventDefault();var p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke();canvas.classList.add('has-sig')}
+  function end(){drawing=false}
+  canvas.addEventListener('mousedown',start);canvas.addEventListener('mousemove',move);canvas.addEventListener('mouseup',end);canvas.addEventListener('mouseleave',end);
+  canvas.addEventListener('touchstart',start,{passive:false});canvas.addEventListener('touchmove',move,{passive:false});canvas.addEventListener('touchend',end);
+  pads[id]={clear:function(){ctx.clearRect(0,0,canvas.width,canvas.height);canvas.classList.remove('has-sig');resize()}};
+}
+
+VL.forEach(function(v,vi){initSig('vl-sig-'+vi)});
+initSig('gte');
+
+function clearSig(id){if(pads[id])pads[id].clear()}
+
+function sharePDF(){
+  if(navigator.share){
+    navigator.share({title:'Visite terrain CF2B',text:'Fiche de visite terrain'}).catch(function(){});
+  } else {window.print()}
+}
+</script>
+</body>
+</html>
